@@ -136,6 +136,7 @@ function Workspace({ userId, email }: { userId: string; email: string }) {
   const [eventTrashOpen, setEventTrashOpen] = useState(false);
   const [projectTrashPage, setProjectTrashPage] = useState(1);
   const [eventTrashPage, setEventTrashPage] = useState(1);
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [projectName, setProjectName] = useState('');
   const [projectDescription, setProjectDescription] = useState('');
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
@@ -228,12 +229,15 @@ function Workspace({ userId, email }: { userId: string; email: string }) {
       ?? validateOptionalText(projectDescription, 'descripción del proyecto', FIELD_LIMITS.projectDescription);
     if (validation) { setFormError(validation); return; }
     setFormError('');
-    const saved = await execute(() => orbitRepository.createProject(userId, {
+    const saved = await execute(() => editingProjectId ? orbitRepository.updateProject(editingProjectId, userId, {
+      name: projectName.trim(), description: projectDescription.trim(),
+    }) : orbitRepository.createProject(userId, {
       name: projectName.trim(),
       description: projectDescription.trim(),
       color: '#7558df',
     }));
     if (!saved) return;
+    setEditingProjectId(null);
     setProjectName('');
     setProjectDescription('');
   }
@@ -359,6 +363,9 @@ function Workspace({ userId, email }: { userId: string; email: string }) {
   function openEditor(type: Editor) {
     setFormError('');
     setEditorDirty(false);
+    if (type === 'project' || (type === 'task' && activeProjects.length === 0)) {
+      setEditingProjectId(null); setProjectName(''); setProjectDescription('');
+    }
     if (type === 'event') {
       setEditingEventId(null);
       setEventTitle('');
@@ -497,7 +504,12 @@ function Workspace({ userId, email }: { userId: string; email: string }) {
                         <button type="button" onClick={(event) => {
                           event.currentTarget.closest('details')?.removeAttribute('open');
                           setExpandedProjects((current) => current.includes(project.id) ? current : [...current, project.id]);
-                        }}><Pencil size={16} aria-hidden="true" /> Ver detalles</button>
+                        }}><FolderKanban size={16} aria-hidden="true" /> Ver detalles</button>
+                        <button type="button" onClick={(event) => {
+                          event.currentTarget.closest('details')?.removeAttribute('open');
+                          setEditingProjectId(project.id); setProjectName(project.name); setProjectDescription(project.description ?? '');
+                          setFormError(''); setEditorDirty(false); setEditor('project');
+                        }}><Pencil size={16} aria-hidden="true" /> Editar proyecto</button>
                         <button className="project-option-danger" type="button" onClick={(event) => {
                           event.currentTarget.closest('details')?.removeAttribute('open');
                           askConfirmation('Eliminar proyecto', '¿Mover el proyecto a la papelera? Sus tareas quedarán conservadas y ocultas hasta restaurarlo.', () => { void execute(() => orbitRepository.deleteProject(project.id)); });
@@ -778,14 +790,14 @@ function Workspace({ userId, email }: { userId: string; email: string }) {
 
       {editor && (
         <div className="modal-backdrop" role="presentation" onClick={closeEditor}>
-          <section onChange={() => setEditorDirty(true)} className="modal orbit-detail-modal orbit-create-modal" role="dialog" aria-modal="true" aria-label={editor === 'event' ? (editingEventId ? 'Editar evento' : 'Nuevo evento') : editor === 'task' ? (editingTaskId ? 'Editar tarea' : 'Nueva tarea') : 'Nuevo proyecto'}
+          <section onChange={() => setEditorDirty(true)} className="modal orbit-detail-modal orbit-create-modal" role="dialog" aria-modal="true" aria-label={editor === 'event' ? (editingEventId ? 'Editar evento' : 'Nuevo evento') : editor === 'task' ? (editingTaskId ? 'Editar tarea' : 'Nueva tarea') : (editingProjectId ? 'Editar proyecto' : 'Nuevo proyecto')}
             onClick={(event) => event.stopPropagation()}>
             <Sparkles className="orbit-modal-watermark" size={175} aria-hidden="true" />
             <header className="orbit-modal-header">
               <span className="orbit-modal-icon">{editor === 'project' ? <FolderKanban size={23} /> : editor === 'task' ? <ClipboardList size={23} /> : <CalendarDays size={23} />}</span>
               <div className="orbit-modal-heading">
-                {editor !== 'event' && <small>Crear registro</small>}
-                <h2>{editor === 'project' ? 'Nuevo proyecto' : editor === 'task' ? 'Nueva tarea' : editingEventId ? 'Editar evento' : 'Nuevo evento'}</h2></div>
+                {editor !== 'event' && <small>{editor === 'project' && editingProjectId ? 'Actualizar registro' : 'Crear registro'}</small>}
+                <h2>{editor === 'project' ? (editingProjectId ? 'Editar proyecto' : 'Nuevo proyecto') : editor === 'task' ? 'Nueva tarea' : editingEventId ? 'Editar evento' : 'Nuevo evento'}</h2></div>
               <button type="button" className="outline orbit-modal-close" aria-label="Cerrar formulario" onClick={closeEditor}><X size={19} /></button>
             </header>
             {formError && <p className="field-error form-validation-alert" role="alert">{formError}</p>}
@@ -798,7 +810,7 @@ function Workspace({ userId, email }: { userId: string; email: string }) {
                 <textarea spellCheck={true} lang="es" autoCorrect="on" autoCapitalize="sentences" maxLength={FIELD_LIMITS.projectDescription} placeholder="Describe brevemente el objetivo del proyecto..." value={projectDescription}
                   onChange={(event) => setProjectDescription(event.target.value.slice(0, FIELD_LIMITS.projectDescription))} />
                 <CharacterCounter value={projectDescription} max={FIELD_LIMITS.projectDescription} /></label>
-              <button disabled={saving}>{saving ? 'Guardando…' : 'Guardar proyecto'}</button>
+              <button disabled={saving}>{saving ? 'Guardando…' : editingProjectId ? 'Guardar cambios' : 'Guardar proyecto'}</button>
             </form>}
             {editor === 'task' && <form onSubmit={(event) => void saveTask(event)} className="orbit-validated-form">
               <label><span className="form-label-icon"><Type size={16} aria-hidden="true"/>Título de la tarea <small>*</small></span>

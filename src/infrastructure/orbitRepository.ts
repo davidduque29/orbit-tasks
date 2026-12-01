@@ -30,6 +30,7 @@ export interface NewEvent {
 export interface OrbitRepository {
   listProjects(): Promise<Project[]>;
   createProject(userId: string, input: NewProject): Promise<Project>;
+  updateProject(projectId: string, userId: string, input: Pick<NewProject, 'name' | 'description'>): Promise<void>;
   deleteProject(projectId: string): Promise<void>;
   restoreProject(projectId: string): Promise<void>;
   deleteProjectPermanently(projectId: string): Promise<void>;
@@ -68,6 +69,11 @@ export const orbitRepository: OrbitRepository = {
       .single();
     throwOnError(error);
     return data as Project;
+  },
+
+  async updateProject(projectId, userId, input) {
+    const { error } = await supabase.from('projects').update(input).eq('id', projectId).eq('owner_id', userId).is('deleted_at', null).select('id').single();
+    throwOnError(error);
   },
 
   async deleteProject(projectId) {
