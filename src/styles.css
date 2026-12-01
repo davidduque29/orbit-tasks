@@ -2404,3 +2404,44 @@ html[data-theme="dark"] .project-progress-report .project-progress-title > stron
 .notes-trash .notes-trash-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .notes-trash .notes-trash-header h2{margin:0;min-width:0}
 .notes-trash .notes-trash-header .notes-trash-back{flex:0 0 auto}
+
+
+/* Keep checklist controls on their own row, including inside swipe wrappers. */
+.notes-board .note-list-item:has(> .pending-checklist-disclosure) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.notes-board .note-list-item:has(> .pending-checklist-disclosure) > .note-check {
+  grid-column: 1; grid-row: 1;
+}
+.notes-board .note-list-item:has(> .pending-checklist-disclosure) > .note-summary {
+  grid-column: 2; grid-row: 1; min-width: 0; width: 100%; box-sizing: border-box;
+}
+.notes-board .note-list-item:has(> .pending-checklist-disclosure) > .note-actions {
+  grid-column: 3; grid-row: 1; flex-wrap: nowrap;
+}
+.notes-board .note-list-item:has(> .pending-checklist-disclosure) > .orbit-note-pin {
+  grid-column: 1; grid-row: 1; align-self: start; justify-self: center;
+  transform: translateY(-8px); pointer-events: none;
+}
+.notes-board .note-list-item:has(> .pending-checklist-disclosure) > .pending-checklist-disclosure {
+  grid-column: 1 / -1; grid-row: 2; width: 100%; min-width: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center; gap: 8px;
+}
+.notes-board .pending-checklist-disclosure > .pending-checklist-toggle {
+  width: auto; justify-self: start; max-width: 100%;
+}
+.notes-board .pending-checklist-disclosure > small {
+  min-width: 0; text-align: right; overflow-wrap: anywhere;
+}
+.notes-board .pending-checklist-disclosure > .pending-checklist-items {
+  grid-column: 1 / -1;
+}
+@media (max-width: 360px) {
+  .notes-board .note-list-item:has(> .pending-checklist-disclosure) > .pending-checklist-disclosure {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .notes-board .pending-checklist-disclosure > small { text-align: left; }
+}
